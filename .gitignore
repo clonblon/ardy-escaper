@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.dll
+*.pdb
+__pycache__/
+.venv/
+*.avi
+/test_brain
+.DS_Store
