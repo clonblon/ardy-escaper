@@ -3,6 +3,7 @@
   python vision/detect.py              use the webcam (Mac testing)
   python vision/detect.py --source 1   use another camera
   python vision/detect.py --source walk.mp4   use a video file
+  python vision/detect.py --source screen     use the Lens window (set REGION in config.py)
 Click the picture window and press Esc to quit.
 """
 import argparse
@@ -15,11 +16,24 @@ import time
 import cv2
 import numpy as np
 
-HFOV_DEG = 60.0      # how wide the camera sees. Webcam: a guess. Lens: read it from the sensor definition
-TARGET_H_M = 1.75    # height of the opponent in metres. Later: measure the ARDY model
-PLUGIN = ("127.0.0.1", 47010)  # where the messages go
-WORK_WIDTH = 640     # pictures are shrunk to this width so detection is fast
-MIN_CONFIDENCE = 0.5 # raise it if the box appears on things that are not people
+from config import HFOV_DEG, MIN_CONFIDENCE, PLUGIN, REGION, TARGET_H_M, WORK_WIDTH
+
+
+class Screen:
+    """Reads the Lens window from the screen, one picture at a time."""
+
+    def __init__(self):
+        import mss  # only needed for --source screen
+        self.grabber = mss.mss()
+
+    def isOpened(self):
+        return True
+
+    def read(self):
+        return True, cv2.cvtColor(np.array(self.grabber.grab(REGION)), cv2.COLOR_BGRA2BGR)
+
+    def release(self):
+        self.grabber.close()
 
 
 def make_detector():
@@ -52,9 +66,12 @@ def detect(hog, frame):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", default="0", help="camera number or video file")
+    parser.add_argument("--source", default="0", help="camera number, video file, or screen")
     source = parser.parse_args().source
-    cap = cv2.VideoCapture(int(source) if source.isdigit() else source)
+    if source == "screen":
+        cap = Screen()
+    else:
+        cap = cv2.VideoCapture(int(source) if source.isdigit() else source)
     if not cap.isOpened():
         sys.exit("Cannot open the camera. On a Mac: System Settings > Privacy & Security > "
                  "Camera, turn on Terminal, quit Terminal, and try again.")
